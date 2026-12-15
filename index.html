@@ -149,6 +149,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hotels .hotel b{font-size:17px}
 .tbtn{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid var(--tq);background:transparent;color:#fff;font-size:16px;cursor:pointer;display:grid;place-items:center;padding:0}
 .todo li.ok .tbtn{background:var(--tq)}
+.todo li>span{flex:1;min-width:0}
+.tdel{order:3;flex:none;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:20px;cursor:pointer;opacity:.55}
+.tdel:hover{opacity:1}
+.addt{display:flex;gap:8px;margin:14px 0 0;max-width:520px}
+.addt input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px Manrope,sans-serif;background:var(--card);color:var(--ink)}
+.addt button{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:var(--tq);color:#fff;font:700 15px Manrope,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
@@ -280,7 +286,7 @@ function draw(data) {
 
 function todoList(list, dated) {
   const can = D.edit || D.tick;
-  return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>`;
+  return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${dated ? 'дела' : 'вещи'}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : 'Что ещё взять'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
 }
 function calUrl(x) {
   const d = x.d.replace(/-/g, '');
@@ -315,6 +321,12 @@ document.addEventListener('click', e => {
   if (b.dataset.tab) { setTab(b.dataset.tab); const m = $('main'); if (scrollY > m.offsetTop) scrollTo({ top: m.offsetTop, behavior: 'smooth' }); return; }
   if (busy) return;
   if (b.dataset.k) { kind = b.dataset.k; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if (b.dataset.drow) {
+    if (!confirm('Удалить «' + b.dataset.dn + '»?')) return;
+    busy = true; b.disabled = true;
+    api({ api: 'deltodo', row: b.dataset.drow, n: b.dataset.dn }).then(d => { busy = false; draw(d); }).catch(e => { busy = false; b.disabled = false; alertMsg(e); });
+    return;
+  }
   if (b.dataset.trow) {
     busy = true; b.disabled = true;
     api({ api: 'todo', row: b.dataset.trow, n: b.dataset.tn, ok: b.dataset.tok }).then(d => { busy = false; draw(d); }).catch(e => { busy = false; b.disabled = false; alertMsg(e); });
@@ -328,6 +340,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'fi') toggleOther(); });
 document.addEventListener('submit', e => {
   e.preventDefault(); if (busy) return;
+  if (e.target.classList.contains('addt')) {
+    const f = e.target, i = f.querySelector('input'), n = i.value.trim();
+    if (!n) { i.focus(); return; }
+    busy = true; f.querySelector('button').disabled = true;
+    api({ api: 'addtodo', n, g: f.dataset.g }).then(d => { busy = false; draw(d); const nf = document.querySelector(`.pane:not([hidden]) .addt input`); if (nf) nf.focus(); }).catch(er => { busy = false; f.querySelector('button').disabled = false; alertMsg(er); });
+    return;
+  }
   const sel = $('fi').value, sum = $('fs').value.trim();
   const p = sel ? { n: sel.split('|').slice(1).join('|'), d: sel.split('|')[0] } : { n: $('fn').value.trim(), d: $('fd').value };
   if (!p.n) { $('st').textContent = 'Напишите, за что'; return; }
