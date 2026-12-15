@@ -280,11 +280,11 @@ function draw(data) {
 </div>
   <div class="pane" data-p="todo"><section class="band"><div class="wrap">
     <h2>Не забыть</h2>
-    ${todoList(D.todo.filter(x => x.g !== 'вещи'), true)}
+    ${todoList(D.todo.filter(x => x.g === 'дела'), 'дела')}
   </div></section></div>
   <div class="pane" data-p="pack"><section class="band"><div class="wrap">
-    <h2>Собрать вещи <small class="cnt2">${D.todo.filter(x => x.g === 'вещи' && x.ok).length} из ${D.todo.filter(x => x.g === 'вещи').length}</small></h2>
-    ${todoList(D.todo.filter(x => x.g === 'вещи'), false)}
+    ${['вещи', 'кладь'].map((g, i) => { const l = D.todo.filter(x => x.g === g);
+      return `<h2${i ? ' style="margin-top:34px"' : ''}>${g === 'вещи' ? 'Багаж' : 'Ручная кладь'} <small class="cnt2">${l.filter(x => x.ok).length} из ${l.length}</small></h2>${todoList(l, g)}`; }).join('')}
   </div></section></div>
   <div class="pane" data-p="notes"><section class="band"><div class="wrap">
     <h2>Заметки</h2>
@@ -297,9 +297,10 @@ function draw(data) {
   setTab(tab);
 }
 
-function todoList(list, dated) {
+function todoList(list, g) {
+  const dated = g === 'дела';
   const can = D.edit || D.tick;
-  return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${dated ? 'дела' : 'вещи'}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : 'Что ещё взять'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
+  return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${g}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : g === 'кладь' ? 'Что ещё в ручную кладь' : 'Что ещё в багаж'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
 }
 function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)»"']/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`); }
 function notesPane() {
@@ -312,7 +313,7 @@ function calUrl(x) {
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Отпуск: ' + x.n, dates: `${d}T100000/${d}T103000`, ctz: 'Asia/Bishkek', details: 'Напоминание из плана отпуска' });
 }
 function tabsNav() {
-  const cnt = g => { const l = D.todo.filter(x => (x.g === 'вещи') === (g === 'вещи')); return `${l.filter(x => x.ok).length}/${l.length}`; };
+  const cnt = g => { const l = D.todo.filter(x => g === 'дела' ? x.g === 'дела' : x.g !== 'дела'); return `${l.filter(x => x.ok).length}/${l.length}`; };
   const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['notes', 'Заметки', (D.notes || []).length ? String(D.notes.length) : '']];
   if (D.money !== false) t.push(['money', 'Бюджет', '']);
   if (!t.some(x => x[0] === tab)) tab = 'plan';
