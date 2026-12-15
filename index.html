@@ -102,8 +102,8 @@ h2{font-size:clamp(22px,3vw,30px);margin-bottom:18px}
 .remind{display:flex;flex-direction:column;gap:4px;background:#fff4e0;border:1px solid var(--sun);border-left:6px solid var(--co);border-radius:12px;padding:12px 16px;font-size:16px}
 .remind b{color:var(--co)}
 .tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:18px}
-.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:0;padding-bottom:0;scrollbar-width:none}
-.tabs button{flex:1 0 auto;min-height:50px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--mute);font:700 16px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.tabs .wrap{display:flex;flex-wrap:wrap;gap:0 4px;padding-top:0;padding-bottom:0}
+.tabs button{flex:1 0 auto;min-height:46px;padding:0 10px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--mute);font:700 16px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
 .tabs button small{margin-left:6px;font-weight:600;font-size:13px;opacity:.8}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--co)}
 .pane>section:first-child{padding-top:22px}
@@ -283,8 +283,10 @@ function draw(data) {
     ${todoList(D.todo.filter(x => x.g === 'дела'), 'дела')}
   </div></section></div>
   <div class="pane" data-p="pack"><section class="band"><div class="wrap">
-    ${['вещи', 'кладь'].map((g, i) => { const l = D.todo.filter(x => x.g === g);
-      return `<h2${i ? ' style="margin-top:34px"' : ''}>${g === 'вещи' ? 'Багаж' : 'Ручная кладь'} <small class="cnt2">${l.filter(x => x.ok).length} из ${l.length}</small></h2>${todoList(l, g)}`; }).join('')}
+    ${packList('вещи', 'Собрать вещи')}
+  </div></section></div>
+  <div class="pane" data-p="hand"><section class="band"><div class="wrap">
+    ${packList('кладь', 'Ручная кладь')}
   </div></section></div>
   <div class="pane" data-p="notes"><section class="band"><div class="wrap">
     <h2>Заметки</h2>
@@ -297,6 +299,7 @@ function draw(data) {
   setTab(tab);
 }
 
+function packList(g, title) { const l = D.todo.filter(x => x.g === g); return `<h2>${title} <small class="cnt2">${l.filter(x => x.ok).length} из ${l.length}</small></h2>${todoList(l, g)}`; }
 function todoList(list, g) {
   const dated = g === 'дела';
   const can = D.edit || D.tick;
@@ -313,8 +316,8 @@ function calUrl(x) {
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Отпуск: ' + x.n, dates: `${d}T100000/${d}T103000`, ctz: 'Asia/Bishkek', details: 'Напоминание из плана отпуска' });
 }
 function tabsNav() {
-  const cnt = g => { const l = D.todo.filter(x => g === 'дела' ? x.g === 'дела' : x.g !== 'дела'); return `${l.filter(x => x.ok).length}/${l.length}`; };
-  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['notes', 'Заметки', (D.notes || []).length ? String(D.notes.length) : '']];
+  const cnt = g => { const l = D.todo.filter(x => x.g === g); return `${l.filter(x => x.ok).length}/${l.length}`; };
+  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['hand', 'Ручная кладь', cnt('кладь')], ['notes', 'Заметки', (D.notes || []).length ? String(D.notes.length) : '']];
   if (D.money !== false) t.push(['money', 'Бюджет', '']);
   if (!t.some(x => x[0] === tab)) tab = 'plan';
   return `<nav class="tabs" role="tablist"><div class="wrap">${t.map(([k, l, c]) => `<button type="button" role="tab" data-tab="${k}">${l}${c ? `<small>${c}</small>` : ''}</button>`).join('')}</div></nav>`;
