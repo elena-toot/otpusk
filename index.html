@@ -152,6 +152,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .todo li>span{flex:1;min-width:0}
 .tdel{order:3;flex:none;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:20px;cursor:pointer;opacity:.55}
 .tdel:hover{opacity:1}
+.addn{display:flex;flex-direction:column;gap:8px;max-width:640px;margin-bottom:18px}
+.addn textarea{min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.45 Manrope,sans-serif;background:var(--card);color:var(--ink);resize:vertical}
+.addn button{align-self:flex-start;min-height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--tq);color:#fff;font:700 15px Manrope,sans-serif;cursor:pointer}
+.notes{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:640px}
+.notes li:not(.empty){background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.nt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45}
+.nt a{color:var(--tq);font-weight:700}
+.nm{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--mute)}
+.ndel{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:20px;cursor:pointer;opacity:.6}
 .addt{display:flex;gap:8px;margin:14px 0 0;max-width:520px}
 .addt input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px Manrope,sans-serif;background:var(--card);color:var(--ink)}
 .addt button{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:var(--tq);color:#fff;font:700 15px Manrope,sans-serif;cursor:pointer}
@@ -277,8 +286,12 @@ function draw(data) {
     <h2>Собрать вещи <small class="cnt2">${D.todo.filter(x => x.g === 'вещи' && x.ok).length} из ${D.todo.filter(x => x.g === 'вещи').length}</small></h2>
     ${todoList(D.todo.filter(x => x.g === 'вещи'), false)}
   </div></section></div>
+  <div class="pane" data-p="notes"><section class="band"><div class="wrap">
+    <h2>Заметки</h2>
+    ${notesPane()}
+  </div></section></div>
   <section class="band" style="padding-top:0"><div class="wrap">
-    <p class="who">${D.edit ? `Ссылка: ${esc(D.me || '')} · можно вносить авансы и траты, отмечать дела. Донги и сомы пересчитываются в доллары по курсу из таблицы: 1 $ = ${V.toLocaleString('ru-RU')} ₫, ${R} сом` : D.tick ? `Ссылка: ${esc(D.me || '')} · можно отмечать дела` : 'Только просмотр'}</p>
+    <p class="who">${D.edit ? `Ссылка: ${esc(D.me || '')} · можно вносить авансы и траты, отмечать дела. Донги и сомы пересчитываются в доллары по курсу из таблицы: 1 $ = ${V.toLocaleString('ru-RU')} ₫, ${R} сом` : D.tick ? `Ссылка: ${esc(D.me || '')} · можно отмечать дела, добавлять пункты и писать заметки` : 'Только просмотр'}</p>
   </div></section>`;
   if (D.edit) toggleOther();
   setTab(tab);
@@ -288,13 +301,19 @@ function todoList(list, dated) {
   const can = D.edit || D.tick;
   return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${dated ? 'дела' : 'вещи'}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : 'Что ещё взять'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
 }
+function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)»"']/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`); }
+function notesPane() {
+  const can = D.edit || D.tick, list = (D.notes || []).slice().reverse();
+  return `${can ? `<form class="addn" autocomplete="off"><textarea aria-label="Новая заметка" placeholder="Адрес кафе, номер гида, идея на день…" maxlength="3000" rows="3"></textarea><button type="submit">Сохранить заметку</button></form>` : ''}
+    <ul class="notes">${list.map(x => `<li><div class="nt">${linkify(x.n)}</div><div class="nm"><small>${esc(x.who)} · ${esc(short(x.at))}</small>${can ? `<button class="ndel" data-nrow="${x.row}" data-nn="${esc(x.n)}" aria-label="Удалить заметку">×</button>` : ''}</div></li>`).join('') || '<li class="empty">Пока заметок нет</li>'}</ul>`;
+}
 function calUrl(x) {
   const d = x.d.replace(/-/g, '');
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Отпуск: ' + x.n, dates: `${d}T100000/${d}T103000`, ctz: 'Asia/Bishkek', details: 'Напоминание из плана отпуска' });
 }
 function tabsNav() {
   const cnt = g => { const l = D.todo.filter(x => (x.g === 'вещи') === (g === 'вещи')); return `${l.filter(x => x.ok).length}/${l.length}`; };
-  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')]];
+  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['notes', 'Заметки', (D.notes || []).length ? String(D.notes.length) : '']];
   if (D.money !== false) t.push(['money', 'Бюджет', '']);
   if (!t.some(x => x[0] === tab)) tab = 'plan';
   return `<nav class="tabs" role="tablist"><div class="wrap">${t.map(([k, l, c]) => `<button type="button" role="tab" data-tab="${k}">${l}${c ? `<small>${c}</small>` : ''}</button>`).join('')}</div></nav>`;
@@ -321,6 +340,12 @@ document.addEventListener('click', e => {
   if (b.dataset.tab) { setTab(b.dataset.tab); const m = $('main'); if (scrollY > m.offsetTop) scrollTo({ top: m.offsetTop, behavior: 'smooth' }); return; }
   if (busy) return;
   if (b.dataset.k) { kind = b.dataset.k; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if (b.dataset.nrow) {
+    if (!confirm('Удалить заметку?')) return;
+    busy = true; b.disabled = true;
+    api({ api: 'delnote', row: b.dataset.nrow, n: b.dataset.nn }).then(d => { busy = false; draw(d); }).catch(e => { busy = false; b.disabled = false; alertMsg(e); });
+    return;
+  }
   if (b.dataset.drow) {
     if (!confirm('Удалить «' + b.dataset.dn + '»?')) return;
     busy = true; b.disabled = true;
@@ -340,6 +365,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'fi') toggleOther(); });
 document.addEventListener('submit', e => {
   e.preventDefault(); if (busy) return;
+  if (e.target.classList.contains('addn')) {
+    const f = e.target, i = f.querySelector('textarea'), n = i.value.trim();
+    if (!n) { i.focus(); return; }
+    busy = true; f.querySelector('button').disabled = true;
+    api({ api: 'addnote', n }).then(d => { busy = false; draw(d); }).catch(er => { busy = false; f.querySelector('button').disabled = false; alertMsg(er); });
+    return;
+  }
   if (e.target.classList.contains('addt')) {
     const f = e.target, i = f.querySelector('input'), n = i.value.trim();
     if (!n) { i.focus(); return; }
