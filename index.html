@@ -117,6 +117,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tl b.q{color:var(--co);font-weight:600;font-size:13px}
 .hotel{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 8px;font-size:15px}
 .hotel small{display:block;color:var(--mute);font-size:13px}
+.lnk{color:var(--tq);font-weight:700;white-space:nowrap}
 .map{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--tq);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
 .map:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .hotels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
@@ -262,7 +263,7 @@ function draw(data) {
       return `<li class="day${d.hl ? ' hl' : ''}${d.d === today ? ' today' : ''}">
         <div class="date">${dt.getDate()}<small>${WD[dt.getDay()]}, ${MN[dt.getMonth()]}</small></div>
         <div><h3>${esc(d.t)}${d.hl ? '<span class="tag">главное</span>' : ''}</h3>${d.n ? `<p class="note">${esc(d.n)}</p>` : ''}
-          ${evs(d.d).length ? `<ul class="tl">${evs(d.d).map(x => `<li><b class="${/^\d/.test(x.t) ? '' : 'q'}">${esc(x.t || 'уточнить')}</b><span>${esc(x.n)}</span></li>`).join('')}</ul>` : ''}
+          ${evs(d.d).length ? `<ul class="tl">${evs(d.d).map(x => `<li><b class="${/^\d/.test(x.t) ? '' : 'q'}">${esc(x.t || '·')}</b><span>${esc(x.n)}${x.url ? ` <a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">точка на карте</a>` : ''}</span></li>`).join('')}</ul>` : ''}
           ${(D.hotels || []).filter(x => x.in === d.d).map(x => `<div class="hotel"><div>Ночь: <b>${esc(x.n)}</b><small>${esc(x.addr)}</small></div><a class="map" href="${esc(mapUrl(x))}" target="_blank" rel="noopener">На карте</a></div>`).join('')}
           <ul class="items">${d.items.map(it => { const pp = payFor(d.d, it.n), ps = pp.reduce((a, p) => a + toUsd(p), 0);
             return `<li><span>${esc(it.n)}${pp.length ? `<br><span class="paid">оплачено ${pp.map(money).join(' + ')}${pp.some(p => p.cur !== '$') ? ` (≈ ${usd(ps)})` : ''}</span>` : ''}</span><span class="m">${usd(it.s)}</span></li>`; }).join('')}</ul></div>
