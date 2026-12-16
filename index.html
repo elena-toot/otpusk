@@ -132,6 +132,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .kind.a{background:var(--sea)}
 .del{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:18px;cursor:pointer}
 .empty{color:var(--mute)}
+.cats{list-style:none;padding:0;margin:18px 0 0;max-width:520px}
+.cats li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;padding:7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cats li span:not(:first-child){text-align:right;min-width:72px}
+.cats li.h{border-top:0;color:var(--mute);font-size:13px}
+.dn{margin-top:10px;max-width:640px}
+.dn .notes{margin-bottom:8px}
+.dn summary{display:inline-flex;align-items:center;min-height:40px;color:var(--tq);font-weight:700;font-size:15px;cursor:pointer}
+.dn .addn{margin:6px 0 0}
 
 .tl{list-style:none;padding:0;margin:4px 0 8px;font-size:15px}
 .tl li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:2px 0}
@@ -191,10 +199,12 @@ const short = s => { if (!s) return 'до поездки'; const d = pd(s); retu
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
 const K = (location.hash.match(/k=([A-Za-z0-9_-]+)/) || [])[1] || '';
 const API = 'https://script.google.com/macros/s/AKfycbwM__qQOLMkzHOxe579q_XQ8M_XDc0HvqKONo2a5DtpNcKWHNneD5RFr4KiJ0oUYZYI/exec';
-let D = null, kind = 'трата', busy = false, tab = (() => { try { return localStorage.getItem('tab') || 'plan'; } catch (e) { return 'plan'; } })();
+const CATS = ['Еда', 'Транспорт', 'Досуг', 'Жильё', 'Другое'];
+const catOf = p => p.c || (/отель|гостиниц|homestay|hotel/i.test(p.n) ? 'Жильё' : /такси|самол[её]т|трансфер|байк|билет на рейс/i.test(p.n) ? 'Транспорт' : /vinwonders|sun world|остров|яхта|сафари|шоу|канат|экскурс|массаж/i.test(p.n) ? 'Досуг' : /ужин|обед|завтрак|кафе|еда|буфет/i.test(p.n) ? 'Еда' : 'Другое');
+let D = null, seq = 0, kind = 'трата', busy = false, tab = (() => { try { return localStorage.getItem('tab') || 'plan'; } catch (e) { return 'plan'; } })();
 
 function draw(data) {
-  D = data;
+  D = data; seq++;
   const S = D.s, R = S.rate || 1, V = S.vnd || 26000;
   const usd = v => Math.round(v).toLocaleString('ru-RU') + ' $', som = v => Math.round(v * R).toLocaleString('ru-RU') + ' сом';
   const toUsd = p => p.cur === 'сом' ? p.sum / R : p.cur === 'донг' ? p.sum / V : p.sum;
@@ -223,6 +233,10 @@ function draw(data) {
   const dayPays = d => D.pays.filter(p => p.d === d && p.kind === 'трата');
   const evs = d => (D.ev || []).filter(x => x.d === d);
 
+  const cats = {}; CATS.forEach(c => cats[c] = [0, 0]);
+  D.days.forEach(d => { d.items.forEach(it => cats[catOf(it)][0] += it.s); if (d.f != null) cats['Другое'][1] += d.f; });
+  D.pays.forEach(p => cats[catOf(p)][1] += toUsd(p));
+
   const opts = [];
   D.days.forEach(d => d.items.forEach(it => opts.push({ v: d.d + '|' + it.n, l: `${short(d.d)} · ${it.n}` })));
 
@@ -238,6 +252,7 @@ function draw(data) {
     ].map(([a, b, c]) => `<div class="tile"><small>${a}</small><b>${b}</b><small>${esc(c)}</small></div>`).join('')}</div>
     <div class="meter">${seg.map(([c, v]) => `<i style="background:${c};width:${(v / base * 100).toFixed(2)}%"></i>`).join('')}</div>
     <div class="legend">${seg.map(([c, v, l]) => `<span style="--c:${c}">${l}: ${usd(v)}</span>`).join('')}</div>
+    <ul class="cats"><li class="h"><span>По направлениям</span><span>по плану</span><span>внесено</span></li>${CATS.map(c => `<li><span>${c}</span><span>${usd(cats[c][0])}</span><span><b>${usd(cats[c][1])}</b></span></li>`).join('')}</ul>
   </div></section>
 
   <section class="band" style="padding-top:0"><div class="wrap">
@@ -247,13 +262,14 @@ function draw(data) {
       <label>За что<select id="fi"><option value="">Другое…</option>${opts.map(o => `<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</select></label>
       <div id="other" class="two"><label>Название<input id="fn" placeholder="Например, массаж"></label>
         <label>День<select id="fd"><option value="">до поездки</option>${D.days.map(d => `<option value="${d.d}"${d.d === today ? ' selected' : ''}>${short(d.d)}</option>`).join('')}</select></label></div>
+      <label>Направление<select id="fk"><option value="">выберите…</option>${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
       <div class="two"><label>Сумма<input id="fs" inputmode="decimal" placeholder="0"></label>
         <label>Валюта<select id="fc">${['$', 'донг', 'сом'].map(c => `<option value="${c}"${c === lastCur() ? ' selected' : ''}>${c === 'донг' ? 'донги ₫' : c}</option>`).join('')}</select></label></div>
       <button class="go" id="go" type="submit">Записать</button>
       <div class="st" id="st" role="status"></div>
     </form>` : ''}
     <ul class="log">${D.pays.length ? D.pays.slice().reverse().map(p => `<li>
-      <div><span class="kind${p.kind === 'аванс' ? ' a' : ''}">${p.kind}</span>${esc(p.n)}<small>${short(p.d)} · записано ${esc(short(p.at))}</small></div>
+      <div><span class="kind${p.kind === 'аванс' ? ' a' : ''}">${p.kind}</span>${esc(p.n)}<small>${esc(catOf(p))} · ${short(p.d)} · записано ${esc(short(p.at))}</small></div>
       <div class="m">${money(p)}${p.cur !== '$' ? `<small>≈ ${usd(toUsd(p))}</small>` : ''}</div>
       <div>${D.edit ? `<button class="del" data-row="${p.row}" data-n="${esc(p.n)}" data-s="${p.sum}" aria-label="Удалить запись ${esc(p.n)}">×</button>` : ''}</div>
     </li>`).join('') : '<li class="empty">Пока ничего не внесено</li>'}</ul>
@@ -273,6 +289,7 @@ function draw(data) {
         <div><h3>${esc(d.t)}${d.hl ? '<span class="tag">главное</span>' : ''}</h3>${d.n ? `<p class="note">${esc(d.n)}</p>` : ''}
           ${evs(d.d).length ? `<ul class="tl">${evs(d.d).map(x => `<li><b class="${/^\d/.test(x.t) ? '' : x.t ? 'q' : 'e'}">${esc(x.t)}</b><span>${esc(x.n)}${x.url ? ` <a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">${/\/maps\/dir\//.test(x.url) ? 'маршрут от отеля' : 'точка на карте'}</a>` : ''}</span></li>`).join('')}</ul>` : ''}
           ${(D.hotels || []).filter(x => x.in === d.d).map(x => `<div class="hotel"><div>Ночь: <b>${esc(x.n)}</b><small>${esc(x.addr)}</small></div><a class="map" href="${esc(mapUrl(x))}" target="_blank" rel="noopener">На карте</a></div>`).join('')}
+          ${dayNotes(d.d)}
           <ul class="items">${d.items.map(it => { const pp = payFor(d.d, it.n), ps = pp.reduce((a, p) => a + toUsd(p), 0);
             return `<li><span>${esc(it.n)}${pp.length ? `<br><span class="paid">оплачено ${pp.map(money).join(' + ')}${pp.some(p => p.cur !== '$') ? ` (≈ ${usd(ps)})` : ''}</span>` : ''}</span><span class="m">${usd(it.s)}</span></li>`; }).join('')}</ul></div>
         <div class="dt">${D.money === false ? '' : tot ? `<b>${usd(tot)}</b><small>${som(tot)}</small>` : '<small>без трат</small>'}${sp ? `<small>потрачено ${usd(sp)}</small>` : ''}</div></li>`; }).join('')}</ol>
@@ -306,10 +323,17 @@ function todoList(list, g) {
   return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${g}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : g === 'кладь' ? 'Что ещё в ручную кладь' : 'Что ещё в багаж'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
 }
 function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)»"']/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`); }
+function noteLi(x, can) { return `<li><div class="nt">${linkify(x.n)}</div><div class="nm"><small>${esc(x.who)} · ${esc(short(x.at))}</small>${can ? `<button class="ndel" data-nrow="${x.row}" data-nn="${esc(x.n)}" aria-label="Удалить заметку">×</button>` : ''}</div></li>`; }
+function isDay(x) { return !!x.d && D.days.some(d => d.d === x.d); }
+function dayNotes(day) {
+  const can = D.edit || D.tick, list = (D.notes || []).filter(x => x.d === day);
+  if (!can && !list.length) return '';
+  return `<div class="dn">${list.length ? `<ul class="notes">${list.map(x => noteLi(x, can)).join('')}</ul>` : ''}${can ? `<details><summary>+ заметка</summary><form class="addn" data-d="${day}" autocomplete="off"><textarea aria-label="Заметка к дню" placeholder="Например: 9:00 завтрак, 11:00 пляж" maxlength="3000" rows="3"></textarea><button type="submit">Сохранить</button></form></details>` : ''}</div>`;
+}
 function notesPane() {
-  const can = D.edit || D.tick, list = (D.notes || []).slice().reverse();
+  const can = D.edit || D.tick, list = (D.notes || []).filter(x => !isDay(x)).reverse();
   return `${can ? `<form class="addn" autocomplete="off"><textarea aria-label="Новая заметка" placeholder="Адрес кафе, номер гида, идея на день…" maxlength="3000" rows="3"></textarea><button type="submit">Сохранить заметку</button></form>` : ''}
-    <ul class="notes">${list.map(x => `<li><div class="nt">${linkify(x.n)}</div><div class="nm"><small>${esc(x.who)} · ${esc(short(x.at))}</small>${can ? `<button class="ndel" data-nrow="${x.row}" data-nn="${esc(x.n)}" aria-label="Удалить заметку">×</button>` : ''}</div></li>`).join('') || '<li class="empty">Пока заметок нет</li>'}</ul>`;
+    <ul class="notes">${list.map(x => noteLi(x, can)).join('') || '<li class="empty">Пока заметок нет</li>'}</ul>`;
 }
 function calUrl(x) {
   const d = x.d.replace(/-/g, '');
@@ -317,7 +341,7 @@ function calUrl(x) {
 }
 function tabsNav() {
   const cnt = g => { const l = D.todo.filter(x => x.g === g); return `${l.filter(x => x.ok).length}/${l.length}`; };
-  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['hand', 'Ручная кладь', cnt('кладь')], ['notes', 'Заметки', (D.notes || []).length ? String(D.notes.length) : '']];
+  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['hand', 'Ручная кладь', cnt('кладь')], ['notes', 'Заметки', (D.notes || []).filter(x => !isDay(x)).length ? String(D.notes.filter(x => !isDay(x)).length) : '']];
   if (D.money !== false) t.push(['money', 'Бюджет', '']);
   if (!t.some(x => x[0] === tab)) tab = 'plan';
   return `<nav class="tabs" role="tablist"><div class="wrap">${t.map(([k, l, c]) => `<button type="button" role="tab" data-tab="${k}">${l}${c ? `<small>${c}</small>` : ''}</button>`).join('')}</div></nav>`;
@@ -373,7 +397,7 @@ document.addEventListener('submit', e => {
     const f = e.target, i = f.querySelector('textarea'), n = i.value.trim();
     if (!n) { i.focus(); return; }
     busy = true; f.querySelector('button').disabled = true;
-    api({ api: 'addnote', n }).then(d => { busy = false; draw(d); }).catch(er => { busy = false; f.querySelector('button').disabled = false; alertMsg(er); });
+    api({ api: 'addnote', n, d: f.dataset.d || '' }).then(d => { busy = false; draw(d); }).catch(er => { busy = false; f.querySelector('button').disabled = false; alertMsg(er); });
     return;
   }
   if (e.target.classList.contains('addt')) {
@@ -387,7 +411,8 @@ document.addEventListener('submit', e => {
   const p = sel ? { n: sel.split('|').slice(1).join('|'), d: sel.split('|')[0] } : { n: $('fn').value.trim(), d: $('fd').value };
   if (!p.n) { $('st').textContent = 'Напишите, за что'; return; }
   if (!(parseFloat(sum.replace(',', '.')) > 0)) { $('st').textContent = 'Введите сумму'; return; }
-  Object.assign(p, { kind, sum, cur: $('fc').value }); try { localStorage.setItem('cur', p.cur); } catch (e) {}
+  if (!sel && !$('fk').value) { $('st').textContent = 'Выберите направление'; return; }
+  Object.assign(p, { kind, sum, cur: $('fc').value, c: $('fk').value }); try { localStorage.setItem('cur', p.cur); } catch (e) {}
   busy = true; $('go').disabled = true; $('st').textContent = 'Записываю…';
   api({ api: 'add', p: JSON.stringify(p) }).then(d => { busy = false; draw(d); $('st').textContent = 'Записано: ' + p.n; }).catch(fail);
 });
@@ -404,6 +429,40 @@ document.addEventListener('submit', e => {
     i = n; sl[i].classList.add('on'); dots[i].classList.add('on');
   }, 7000);
 })();
+// Автосинхронизация: раз в 30 секунд и при возврате в приложение. Пока человек что-то печатает, экран не трогаем.
+function typing() {
+  const m = $('main'), a = document.activeElement;
+  return !!(a && m.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+// Недописанное переживает автообновление: запоминаем поля до перерисовки и возвращаем после.
+function fields() {
+  const r = {}, m = $('main');
+  m.querySelectorAll('.addn').forEach(f => { r['n:' + (f.dataset.d || '')] = f.querySelector('textarea'); });
+  m.querySelectorAll('.addt').forEach(f => { r['t:' + f.dataset.g] = f.querySelector('input'); });
+  ['fi', 'fn', 'fd', 'fk', 'fs', 'fc'].forEach(id => { if ($(id)) r[id] = $(id); });
+  return r;
+}
+function redraw(d) {
+  const keep = {}, f0 = fields(), open = [...document.querySelectorAll('.dn details[open] form')].map(f => f.dataset.d);
+  for (const k in f0) keep[k] = f0[k].value;
+  draw(d);
+  const f1 = fields();
+  for (const k in f1) if (k in keep) f1[k].value = keep[k];
+  open.forEach(x => { const f = document.querySelector(`.addn[data-d="${x}"]`); if (f) f.parentNode.open = true; });
+  if (D.edit) toggleOther();
+}
+let syncing = false;
+async function sync() {
+  if (!K || busy || syncing || document.hidden || typing()) return;
+  syncing = true; const s0 = seq;
+  try {
+    const d = await api({ api: 'data' });
+    if (s0 === seq && !busy && !typing() && JSON.stringify(d) !== JSON.stringify(D)) redraw(d);
+  } catch (e) {} finally { syncing = false; }
+}
+setInterval(sync, 30000);
+document.addEventListener('visibilitychange', sync);
+addEventListener('pageshow', sync);
 if (!K) fail('ссылка неполная, откройте ту, что вам прислали целиком');
 else api({ api: 'data' }).then(draw).catch(fail);
 }
