@@ -305,6 +305,9 @@ function draw(data) {
   <div class="pane" data-p="hand"><section class="band"><div class="wrap">
     ${packList('кладь', 'Ручная кладь')}
   </div></section></div>
+  <div class="pane" data-p="med"><section class="band"><div class="wrap">
+    ${packList('аптечка', 'Аптечка')}
+  </div></section></div>
   <div class="pane" data-p="notes"><section class="band"><div class="wrap">
     <h2>Заметки</h2>
     ${notesPane()}
@@ -320,7 +323,7 @@ function packList(g, title) { const l = D.todo.filter(x => x.g === g); return `<
 function todoList(list, g) {
   const dated = g === 'дела';
   const can = D.edit || D.tick;
-  return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${g}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : g === 'кладь' ? 'Что ещё в ручную кладь' : 'Что ещё в багаж'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
+  return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${g}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : g === 'кладь' ? 'Что ещё в ручную кладь' : g === 'аптечка' ? 'Что ещё в аптечку' : 'Что ещё в багаж'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
 }
 function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)»"']/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`); }
 function noteLi(x, can) { return `<li><div class="nt">${linkify(x.n)}</div><div class="nm"><small>${esc(x.who)} · ${esc(short(x.at))}</small>${can ? `<button class="ndel" data-nrow="${x.row}" data-nn="${esc(x.n)}" aria-label="Удалить заметку">×</button>` : ''}</div></li>`; }
@@ -341,7 +344,7 @@ function calUrl(x) {
 }
 function tabsNav() {
   const cnt = g => { const l = D.todo.filter(x => x.g === g); return `${l.filter(x => x.ok).length}/${l.length}`; };
-  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['hand', 'Ручная кладь', cnt('кладь')], ['notes', 'Заметки', (D.notes || []).filter(x => !isDay(x)).length ? String(D.notes.filter(x => !isDay(x)).length) : '']];
+  const t = [['plan', 'Расписание', ''], ['todo', 'Не забыть', cnt('дела')], ['pack', 'Вещи', cnt('вещи')], ['hand', 'Ручная кладь', cnt('кладь')], ['med', 'Аптечка', cnt('аптечка')], ['notes', 'Заметки', (D.notes || []).filter(x => !isDay(x)).length ? String(D.notes.filter(x => !isDay(x)).length) : '']];
   if (D.money !== false) t.push(['money', 'Бюджет', '']);
   if (!t.some(x => x[0] === tab)) tab = 'plan';
   return `<nav class="tabs" role="tablist"><div class="wrap">${t.map(([k, l, c]) => `<button type="button" role="tab" data-tab="${k}">${l}${c ? `<small>${c}</small>` : ''}</button>`).join('')}</div></nav>`;
