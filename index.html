@@ -321,6 +321,7 @@ function draw(data) {
 
 function packList(g, title) { const l = D.todo.filter(x => x.g === g); return `<h2>${title} <small class="cnt2">${l.filter(x => x.ok).length} из ${l.length}</small></h2>${todoList(l, g)}`; }
 function todoList(list, g) {
+  list = [...list].sort((a, b) => String(a.n).localeCompare(String(b.n), 'ru', { sensitivity: 'base', numeric: true }));
   const dated = g === 'дела';
   const can = D.edit || D.tick;
   return `<ul class="todo${dated ? ' one' : ''}">${list.map(x => `<li class="${x.ok ? 'ok' : ''}">${can ? `<button class="tbtn" data-trow="${x.row}" data-tn="${esc(x.n)}" data-tok="${x.ok ? '0' : '1'}" aria-label="${x.ok ? 'Снять отметку' : 'Отметить сделанным'}: ${esc(x.n)}">${x.ok ? '✓' : ''}</button>` : `<i>${x.ok ? '✓' : ''}</i>`}${can ? `<button class="tdel" data-drow="${x.row}" data-dn="${esc(x.n)}" aria-label="Удалить: ${esc(x.n)}">×</button>` : ''}<span>${esc(x.n)}${x.d ? `<small class="when">напомнить ${short(x.d)}${x.ok ? '' : ` · <a href="${calUrl(x)}" target="_blank" rel="noopener">в календарь</a>`}</small>` : ''}</span></li>`).join('')}</ul>${can ? `<form class="addt" data-g="${g}" autocomplete="off"><input aria-label="Новый пункт" placeholder="${dated ? 'Что ещё не забыть' : g === 'кладь' ? 'Что ещё в ручную кладь' : g === 'аптечка' ? 'Что ещё в аптечку' : 'Что ещё в багаж'}" maxlength="200"><button type="submit">Добавить</button></form>` : ''}`;
